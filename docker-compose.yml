@@ -1,0 +1,36 @@
+# Sinuca Exchange — app + banco, isolados em containers.
+# Não mexe em nada que já roda no servidor: só usa a porta 127.0.0.1:${APP_PORT:-3000}.
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: sinuca
+      POSTGRES_USER: sinuca
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no .env}
+    volumes:
+      - sinuca_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sinuca -d sinuca"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      DATABASE_URL: postgres://sinuca:${POSTGRES_PASSWORD}@db:5432/sinuca
+      ADMIN_NAME: ${ADMIN_NAME:-Administrador}
+      ADMIN_CPF: ${ADMIN_CPF:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+    ports:
+      - "127.0.0.1:${APP_PORT:-3000}:3000"   # só local; o Caddy (ou o túnel SSH) é quem expõe
+
+volumes:
+  sinuca_pgdata:

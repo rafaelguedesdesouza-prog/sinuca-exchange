@@ -1,0 +1,22 @@
+# Opcional: HTTPS automático com Caddy quando tiver um domínio apontando para o servidor.
+# Só use se as portas 80 e 443 estiverem livres no servidor (veja o README).
+# Uso: docker compose -f docker-compose.yml -f docker-compose.caddy.yml up -d --build
+services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      - app
+    environment:
+      DOMAIN: ${DOMAIN:?defina DOMAIN no .env}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - sinuca_caddy_data:/data
+      - sinuca_caddy_config:/config
+
+volumes:
+  sinuca_caddy_data:
+  sinuca_caddy_config:

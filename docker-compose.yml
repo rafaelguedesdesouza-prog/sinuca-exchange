@@ -1,5 +1,5 @@
-# Sinuca Exchange — app + banco + atualizador, isolados em containers.
-# Não mexe em nada que já roda no servidor: só usa a porta ${APP_BIND:-127.0.0.1}:${APP_PORT:-3000}.
+# Sinuca Exchange — banco + app + caddy (HTTPS) + deploy automático, tudo em containers.
+# Portas usadas no servidor: 80/443 (Caddy, HTTPS) e ${APP_BIND:-127.0.0.1}:${APP_PORT:-3000} (app direto, http).
 name: sinuca-exchange
 
 services:
@@ -21,9 +21,14 @@ services:
   app:
     build: .
     restart: unless-stopped
+    # caddy e deploy entram aqui de propósito: "docker compose up app" sobe os dois junto.
     depends_on:
       db:
         condition: service_healthy
+      caddy:
+        condition: service_started
+      deploy:
+        condition: service_started
     environment:
       NODE_ENV: production
       PORT: 3000
@@ -36,18 +41,36 @@ services:
     ports:
       - "${APP_BIND:-127.0.0.1}:${APP_PORT:-3000}:3000"   # APP_BIND=127.0.0.1 (só local) ou 0.0.0.0 (aberto na internet)
 
-  # Atualizador: a cada 2 min olha o GitHub (branch main); se tiver código novo, baixa e reconstrói só o app.
-  # Assim um "git push" vira deploy sozinho, sem precisar entrar no servidor. Para desligar: docker compose stop atualizador
-  atualizador:
+  # HTTPS automático (Let's Encrypt). O domínio vem de DOMAIN no .env; sem domínio fica "localhost" (desligado na prática).
+  caddy:
     build:
       context: .
-      dockerfile: Dockerfile.atualizador
+      dockerfile: Dockerfile.caddy
+    restart: unless-stopped
+    environment:
+      DOMAIN: ${DOMAIN:-localhost}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - sinuca_caddy_data:/data
+      - sinuca_caddy_config:/config
+
+  # Deploy automático: a cada 2 min olha o GitHub (branch main); se tiver código novo, baixa e sobe tudo de novo.
+  # Assim um "git push" vira deploy sozinho, sem precisar entrar no servidor. Para desligar: docker compose stop deploy
+  deploy:
+    build:
+      context: .
+      dockerfile: Dockerfile.deploy
     restart: unless-stopped
     environment:
       INTERVALO: ${ATUALIZA_A_CADA:-120}
+      REPO_DIR: ${REPO_DIR:-/opt/sinuca-exchange}
     volumes:
       - ${REPO_DIR:-/opt/sinuca-exchange}:/repo      # a pasta deste repositório no servidor
-      - /var/run/docker.sock:/var/run/docker.sock   # para poder reconstruir o app
+      - /var/run/docker.sock:/var/run/docker.sock   # para poder reconstruir os containers
 
 volumes:
   sinuca_pgdata:
+  sinuca_caddy_data:
+  sinuca_caddy_config:

@@ -1,0 +1,6 @@
+# Robô de deploy: docker CLI (com o plugin compose) + git. Roda scripts/deploy.sh em loop.
+FROM public.ecr.aws/docker/library/docker:cli
+RUN apk add --no-cache git
+COPY scripts/deploy.sh /deploy.sh
+WORKDIR /repo
+CMD ["sh", "/deploy.sh"]

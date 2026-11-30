@@ -65,7 +65,8 @@ Enquanto instala, o servidor publica o próprio log em `http://IP:3001/log.txt` 
 
 - O repositório precisa estar **público** (ou o `git clone` do cloud-init precisa de um token): privado, o clone falha com "não foi possível ler o nome de usuário".
 - **Rebuild** no painel da Hetzner reinstala o Ubuntu no mesmo servidor (mesmo IP) e roda de novo o mesmo Cloud config da criação — serve para recomeçar a instalação do zero. Apaga o banco.
-- Depois de instalado, **não precisa mais reinstalar para atualizar**: o container `atualizador` confere o GitHub a cada 2 minutos e, quando a branch `main` muda, baixa o código e reconstrói só o `app` (o banco fica). `http://IP:3000/saude` mostra a versão (commit) que está no ar; o histórico fica em `deploy.log` na pasta do repositório no servidor.
+- Depois de instalado, **não precisa mais reinstalar para atualizar**: o container `deploy` confere o GitHub a cada 2 minutos e, quando a branch `main` muda, baixa o código e sobe de novo todos os serviços do `docker-compose.yml` (o banco fica; se o próprio robô mudar, ele se recria em segundo plano). `http://IP:3000/saude` mostra a versão (commit) que está no ar; o histórico fica em `deploy.log` na pasta do repositório no servidor.
+- Como o deploy roda dentro de um container, caminhos relativos no `docker-compose.yml` (`./arquivo:/dentro`) não funcionam: use `${REPO_DIR}` ou embuta o arquivo na imagem (é o que `Dockerfile.caddy` faz com o `Caddyfile`).
 
 ## Subir no servidor (Hetzner) sem mexer no que já roda
 
@@ -84,22 +85,23 @@ O instalador pergunta o CPF e a senha do painel e se você quer deixar o site ab
 ssh -L 3000:127.0.0.1:3000 root@IP_DO_SERVIDOR   # depois abra http://localhost:3000
 ```
 
-Quando tiver um domínio apontando para o IP do servidor **e as portas 80/443 estiverem livres** (`ss -ltnp | grep -E ':80 |:443 '` não pode mostrar nada):
+## Domínio e HTTPS
 
-```bash
-# DOMAIN=sinuca.seudominio.com no .env
-docker compose -f docker-compose.yml -f docker-compose.caddy.yml up -d --build
-```
+O `docker-compose.yml` já sobe um Caddy nas portas 80/443 que emite o certificado HTTPS sozinho (Let's Encrypt). Ele precisa de um nome apontando para o IP do servidor:
 
-O Caddy emite o certificado HTTPS sozinho. Se as portas 80/443 já estiverem em uso pelo outro serviço, não use o Caddy daqui: aponte o proxy que já existe (nginx/caddy do bot) para `127.0.0.1:3000`.
+- Domínio próprio ou subdomínio (ex.: `sinuca.seudominio.com` → registro A para o IP) — o melhor.
+- Grátis: um nome no [DuckDNS](https://www.duckdns.org) (ex.: `meunome.duckdns.org`) apontando para o IP. O DuckDNS está na Public Suffix List, então o Let's Encrypt trata cada nome como um domínio próprio (sem esbarrar no limite de certificados compartilhado, problema do nip.io/sslip.io).
+
+Depois, diga ao Caddy qual é o nome: `DOMAIN=meunome.duckdns.org` no `.env` **ou** troque o padrão `${DOMAIN:-localhost}` no `docker-compose.yml` (o deploy automático aplica no próximo push). Sem domínio, o Caddy fica em `localhost` (inofensivo). Se as portas 80/443 já estiverem em uso por outro serviço no servidor, remova o serviço `caddy` e aponte o proxy que já existe para `127.0.0.1:3000`.
 
 Comandos do dia a dia:
 
 ```bash
 docker compose logs -f app            # ver o que está acontecendo
-docker compose logs -f atualizador    # ver as atualizações automáticas (ou: tail -f deploy.log)
-git pull && docker compose up -d --build app   # atualizar na mão (normalmente o atualizador faz sozinho)
-docker compose stop atualizador       # desligar as atualizações automáticas
+docker compose logs -f deploy         # ver os deploys automáticos (ou: tail -f deploy.log)
+git pull && docker compose up -d --build       # atualizar na mão (normalmente o deploy faz sozinho)
+docker compose stop deploy            # desligar os deploys automáticos
+docker compose logs -f caddy          # HTTPS: ver a emissão do certificado
 docker compose exec db pg_dump -U sinuca sinuca > backup-$(date +%F).sql   # backup do banco
 docker compose down                   # parar (os dados ficam no volume sinuca_pgdata)
 ```
@@ -118,4 +120,4 @@ docker compose down                   # parar (os dados ficam no volume sinuca_p
 2. Aviso no WhatsApp quando a oferta for pega, resultado lançado e saque pago.
 3. Placar ao vivo atualizando sozinho na tela (hoje o cliente atualiza a página).
 4. Relatórios: comissão por dia/semana, clientes mais ativos, exposição por jogo.
-5. Domínio + HTTPS (Caddy acima), backup automático diário do banco, 2FA no login do admin.
+5. Backup automático diário do banco, 2FA no login do admin.

@@ -2,7 +2,7 @@
 # Não mexe em nada que já roda no servidor: só usa a porta 127.0.0.1:${APP_PORT:-3000}.
 services:
   db:
-    image: postgres:16-alpine
+    image: public.ecr.aws/docker/library/postgres:16-alpine
     restart: unless-stopped
     environment:
       POSTGRES_DB: sinuca

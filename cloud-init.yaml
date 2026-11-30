@@ -1,16 +1,20 @@
 #cloud-config
 # Sinuca Exchange — instalação automática num servidor novo (Hetzner "Cloud config" / user data).
+# Funciona na imagem "Docker CE" (app) ou num Ubuntu normal (instala o Docker se faltar).
 # Troque __SETUP_TOKEN__ por um código qualquer: ele é pedido na tela de primeiro acesso (/setup)
 # para que só você consiga criar a conta de dono. Depois do primeiro acesso ele não serve para mais nada.
+# Durante 2 horas o progresso fica visível em http://IP:3001/log.txt (depois desliga sozinho).
 package_update: true
 packages:
-  - docker.io
-  - docker-compose-v2
   - git
+  - curl
 runcmd:
-  # swap de 1 GB: deixa o servidor pequeno (1 GB de RAM) tranquilo na hora de instalar e no dia a dia
+  - mkdir -p /var/www/instalacao && ln -sf /var/log/cloud-init-output.log /var/www/instalacao/log.txt
+  - setsid nohup timeout 7200 python3 -m http.server 3001 --directory /var/www/instalacao >/dev/null 2>&1 &
   - fallocate -l 1G /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile && echo '/swapfile none swap sw 0 0' >> /etc/fstab
+  - docker compose version || (curl -fsSL https://get.docker.com | sh)
   - systemctl enable --now docker
   - git clone https://github.com/rafaelguedesdesouza-prog/sinuca-exchange.git /opt/sinuca-exchange
   - cd /opt/sinuca-exchange && printf 'POSTGRES_PASSWORD=%s\nAPP_PORT=3000\nAPP_BIND=0.0.0.0\nSETUP_TOKEN=__SETUP_TOKEN__\n' "$(head -c 48 /dev/urandom | base64 | tr -dc A-Za-z0-9 | head -c 32)" > .env && chmod 600 .env
-  - cd /opt/sinuca-exchange && docker compose up -d --build
+  - cd /opt/sinuca-exchange && for i in 1 2 3 4 5; do docker compose up -d --build && break; echo "tentativa $i falhou, esperando 20s"; sleep 20; done
+  - echo "=== INSTALACAO CONCLUIDA $(date) ==="

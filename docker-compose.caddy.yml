@@ -3,7 +3,7 @@
 # Uso: docker compose -f docker-compose.yml -f docker-compose.caddy.yml up -d --build
 services:
   caddy:
-    image: caddy:2-alpine
+    image: public.ecr.aws/docker/library/caddy:2-alpine
     restart: unless-stopped
     depends_on:
       - app

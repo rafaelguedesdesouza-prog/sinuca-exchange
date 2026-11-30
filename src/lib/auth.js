@@ -68,6 +68,15 @@ export async function destroyUserSessions(userId) {
   await query('DELETE FROM sessions WHERE user_id = $1', [userId]);
 }
 
+// Existe dono (admin)? Depois que existe, fica em cache (não volta a não existir).
+let _adminKnown = false;
+export async function adminExists() {
+  if (_adminKnown) return true;
+  const { rows } = await query(`SELECT 1 FROM users WHERE role = 'admin' LIMIT 1`);
+  if (rows[0]) _adminKnown = true;
+  return _adminKnown;
+}
+
 // Limitador simples em memória (por chave, ex.: ip): no máximo `max` tentativas por `windowMs`.
 const buckets = new Map();
 export function rateLimited(key, max = 20, windowMs = 10 * 60000) {

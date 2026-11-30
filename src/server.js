@@ -10,7 +10,7 @@ import view from '@fastify/view';
 import ejs from 'ejs';
 
 import { migrate, getSettings, pool } from './db.js';
-import { COOKIE, getSessionUser } from './lib/auth.js';
+import { COOKIE, getSessionUser, adminExists } from './lib/auth.js';
 import * as money from './lib/money.js';
 import { maskCPF, fmtCPF } from './lib/auth.js';
 import authRoutes from './routes/auth.js';
@@ -56,6 +56,11 @@ export async function build() {
       reply.clearCookie('flash', { path: '/' });
     }
     reply.locals = { user: req.user, settings: req.settings, flash, path: req.url.split('?')[0], title: req.settings.siteName };
+    // Primeiro acesso: enquanto não existe dono cadastrado, tudo vai para /setup
+    const p = reply.locals.path;
+    if (!p.startsWith('/setup') && !p.startsWith('/static/') && p !== '/saude' && !(await adminExists())) {
+      return reply.redirect('/setup');
+    }
   });
 
   // Proteção CSRF mínima: POST só do próprio site (cookie SameSite=Lax + checagem de origem)

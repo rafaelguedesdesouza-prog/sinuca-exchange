@@ -57,6 +57,10 @@ Testes das regras (apagam e recriam o banco de teste!):
 TEST_DATABASE_URL=postgres://postgres@localhost:5432/sinuca_test npm test
 ```
 
+## Servidor novo na Hetzner (automático, sem digitar nada no servidor)
+
+Ao criar o servidor no painel da Hetzner (Ubuntu 24.04, CX22 já serve), cole o conteúdo de `cloud-init.yaml` no campo **Cloud config**, trocando `__SETUP_TOKEN__` por um código seu. Em 3–5 minutos o site está no ar em `http://IP:3000`. A primeira visita cai em `/setup`, que pede esse código e cria a conta de dono (CPF + senha) — só funciona uma vez.
+
 ## Subir no servidor (Hetzner) sem mexer no que já roda
 
 Tudo fica dentro de containers Docker, com rede e volume próprios. O instalador escolhe uma porta livre, confere a memória e não para nenhum outro serviço do servidor.

@@ -1,0 +1,14 @@
+#cloud-config
+# Sinuca Exchange — instalação automática num servidor novo (Hetzner "Cloud config" / user data).
+# Troque __SETUP_TOKEN__ por um código qualquer: ele é pedido na tela de primeiro acesso (/setup)
+# para que só você consiga criar a conta de dono. Depois do primeiro acesso ele não serve para mais nada.
+package_update: true
+packages:
+  - docker.io
+  - docker-compose-v2
+  - git
+runcmd:
+  - systemctl enable --now docker
+  - git clone https://github.com/rafaelguedesdesouza-prog/sinuca-exchange.git /opt/sinuca-exchange
+  - cd /opt/sinuca-exchange && printf 'POSTGRES_PASSWORD=%s\nAPP_PORT=3000\nAPP_BIND=0.0.0.0\nSETUP_TOKEN=__SETUP_TOKEN__\n' "$(head -c 48 /dev/urandom | base64 | tr -dc A-Za-z0-9 | head -c 32)" > .env && chmod 600 .env
+  - cd /opt/sinuca-exchange && docker compose up -d --build

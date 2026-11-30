@@ -48,7 +48,7 @@ services:
       dockerfile: Dockerfile.caddy
     restart: unless-stopped
     environment:
-      DOMAIN: ${DOMAIN:-localhost}
+      DOMAIN: ${DOMAIN:-bateucertosinuca.duckdns.org}
     ports:
       - "80:80"
       - "443:443"

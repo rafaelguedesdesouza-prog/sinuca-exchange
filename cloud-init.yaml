@@ -1,11 +1,12 @@
 #cloud-config
-# Sinuca Exchange — instalação automática num servidor novo (Hetzner "Cloud config" / user data).
-# Funciona na imagem "Docker CE" (app) ou num Ubuntu normal (instala o Docker se faltar).
+# Sinuca Exchange — instalação automática num servidor novo (Hetzner "Cloud config" / user data), Ubuntu.
 # Troque __SETUP_TOKEN__ por um código qualquer: ele é pedido na tela de primeiro acesso (/setup)
 # para que só você consiga criar a conta de dono. Depois do primeiro acesso ele não serve para mais nada.
 # Durante 2 horas o progresso fica visível em http://IP:3001/log.txt (depois desliga sozinho).
 package_update: true
 packages:
+  - docker.io
+  - docker-compose-v2
   - git
   - curl
 runcmd:

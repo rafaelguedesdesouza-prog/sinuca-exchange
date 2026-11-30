@@ -95,7 +95,10 @@
             <% if (partial) { %><span class="tiny muted">aceita parcial · faltam <%= money.brl(o.remaining_cents) %> de <%= money.brl(o.stake_cents) %></span><% } else { %><span class="tiny muted">aceita parcial</span><% } %>
           </div>
           <% if (mine) { %>
-            <form method="post" action="/oferta/<%= o.id %>/cancelar"><button class="btn sm ghost" type="submit">Minha · cancelar</button></form>
+            <div class="stack" style="align-items:flex-end;gap:4px;flex-shrink:0">
+              <span class="tiny yellow b" style="text-align:right">Sua oferta · esperando<br>alguém pegar</span>
+              <form method="post" action="/oferta/<%= o.id %>/cancelar"><button class="btn sm ghost" type="submit">Cancelar</button></form>
+            </div>
           <% } else if (user) { %>
             <button class="btn sm blue" type="button" data-take="<%= o.id %>">Pegar</button>
           <% } else { %>

@@ -1,0 +1,2 @@
+<% const _n = String(name || '?'); let _h = 0; for (const ch of _n) _h = (_h * 31 + ch.charCodeAt(0)) >>> 0; %>
+<div class="avatar av<%= _h % 6 %> <%= typeof lg !== 'undefined' && lg ? 'lg' : '' %>" aria-hidden="true"><%= _n.trim().charAt(0).toUpperCase() %></div>

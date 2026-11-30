@@ -1,0 +1,17 @@
+<%- include('partials/flash') %>
+<main class="auth">
+  <div class="logo">BATEU CERTO <span>SINUCA</span></div>
+  <form method="post" action="/cadastro" class="stack" style="gap:12px">
+    <div class="field"><label for="nome">Nome completo</label><input class="input" id="nome" name="nome" autocomplete="name" required minlength="5"></div>
+    <div class="field"><label for="cpf">CPF (vai ser sua chave de saque)</label><input class="input" id="cpf" name="cpf" inputmode="numeric" autocomplete="username" placeholder="000.000.000-00" required></div>
+    <div class="field"><label for="telefone">WhatsApp (DDD + número)</label><input class="input" id="telefone" name="telefone" inputmode="tel" autocomplete="tel" placeholder="(71) 99999-9999" required></div>
+    <div class="field"><label for="nascimento">Data de nascimento</label><input class="input" id="nascimento" name="nascimento" type="date" required></div>
+    <div class="field"><label for="senha">Senha (mínimo 6)</label><input class="input" id="senha" name="senha" type="password" autocomplete="new-password" minlength="6" required></div>
+    <label class="small light" style="display:flex;gap:10px;align-items:flex-start">
+      <input type="checkbox" name="aceite" value="1" required style="margin-top:3px">
+      <span>Tenho mais de 18 anos, o CPF é meu e aceito as regras: a casa só casa as apostas, cobra <%= (settings.commissionBps/100).toLocaleString('pt-BR') %>% do lucro de quem ganha e paga saque só na chave Pix do meu CPF.</span>
+    </label>
+    <button class="btn primary block" type="submit">Criar conta</button>
+  </form>
+  <p class="small muted" style="text-align:center">Já tem conta? <a class="green b" href="/entrar">Entrar</a></p>
+</main>

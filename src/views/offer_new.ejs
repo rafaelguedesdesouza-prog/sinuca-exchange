@@ -1,0 +1,70 @@
+<header class="topbar">
+  <div class="row">
+    <a class="back" href="/jogo/<%= m.id %>" aria-label="Voltar para o jogo">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+      <%= m.player_a %> × <%= m.player_b %>
+    </a>
+    <span class="b white">Criar oferta</span>
+  </div>
+</header>
+<%- include('partials/flash') %>
+<% if (!canBet) { %>
+<main><div class="note">As apostas deste jogo estão fechadas.</div></main>
+<% } else { %>
+<form id="offer-form" method="post" action="/jogo/<%= m.id %>/oferta" data-bps="<%= settings.commissionBps %>" data-a="<%= m.player_a %>" data-b="<%= m.player_b %>" data-avail="<%= user.balance_cents %>" style="display:contents">
+<main>
+  <fieldset style="border:0;padding:0;margin:0" class="field">
+    <legend class="small b muted" style="margin-bottom:6px">Em quem você bota?</legend>
+    <div class="segment">
+      <label><input type="radio" name="lado" value="A" <%= side === 'A' ? 'checked' : '' %>><%- include('partials/avatar', { name: m.player_a }) %><%= m.player_a %></label>
+      <label><input type="radio" name="lado" value="B" <%= side === 'B' ? 'checked' : '' %>><%- include('partials/avatar', { name: m.player_b }) %><%= m.player_b %></label>
+    </div>
+  </fieldset>
+
+  <div class="grid2">
+    <div class="field">
+      <label for="boto">Eu boto</label>
+      <div class="money-input"><span>R$</span><input id="boto" name="boto" inputmode="decimal" value="100" autocomplete="off"></div>
+    </div>
+    <div class="field">
+      <label for="pago">Se perder, pago</label>
+      <div class="money-input"><span>R$</span><input id="pago" name="pago" inputmode="decimal" value="100" autocomplete="off"></div>
+    </div>
+  </div>
+  <div class="chips">
+    <button type="button" data-ratio="1">1 pra 1</button>
+    <button type="button" data-ratio="less">Eu pago menos</button>
+    <button type="button" data-ratio="more">Eu pago mais</button>
+  </div>
+
+  <div class="field">
+    <label>Vantagem (opcional)</label>
+    <div class="stepper">
+      <span class="small" id="o-vant">Sem vantagem</span>
+      <input type="hidden" name="vantagem" value="0">
+      <div class="ctrl">
+        <button type="button" data-vant="-1" aria-label="Diminuir vantagem">−</button>
+        <button type="button" data-vant="1" aria-label="Aumentar vantagem">+</button>
+      </div>
+    </div>
+    <span class="tiny muted">Vantagem = partidas que o outro jogador começa ganhando na hora de contar o resultado. Empate com vantagem anula a aposta.</span>
+  </div>
+
+  <div class="card summary">
+    <div class="line"><span class="muted">Odd equivalente</span><span class="b" id="o-odd">2,00</span></div>
+    <div class="line"><span class="muted" id="o-win-label">Se ganhar</span><span class="green b" id="o-win">+ R$ 0,00</span></div>
+    <div class="line tiny muted"><span id="o-win-note"></span><span></span></div>
+    <div class="line"><span class="muted" id="o-lose-label">Se perder</span><span class="red b" id="o-lose">− R$ 0,00</span></div>
+    <hr>
+    <div class="line"><span class="muted">Fica bloqueado na carteira</span><span class="b" id="o-locked">R$ 0,00</span></div>
+    <div class="line"><span class="muted">Aceita parcial</span><span class="b">Sim</span></div>
+    <div class="tiny muted">A oferta fica aberta até o jogo fechar ou até você cancelar. Só tem custo se alguém pegar.</div>
+  </div>
+  <div class="small red" id="o-warn" role="alert"></div>
+</main>
+<div class="cta">
+  <button class="btn primary block" type="submit" id="o-btn">Publicar oferta</button>
+  <span class="hint">Saldo disponível: <%= money.brl(user.balance_cents) %></span>
+</div>
+</form>
+<% } %>

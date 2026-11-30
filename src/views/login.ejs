@@ -1,0 +1,11 @@
+<%- include('partials/flash') %>
+<main class="auth">
+  <div class="logo">BATEU CERTO <span>SINUCA</span></div>
+  <form method="post" action="/entrar" class="stack" style="gap:12px">
+    <input type="hidden" name="next" value="<%= next %>">
+    <div class="field"><label for="cpf">CPF</label><input class="input" id="cpf" name="cpf" inputmode="numeric" autocomplete="username" placeholder="000.000.000-00" required></div>
+    <div class="field"><label for="senha">Senha</label><input class="input" id="senha" name="senha" type="password" autocomplete="current-password" required></div>
+    <button class="btn primary block" type="submit">Entrar</button>
+  </form>
+  <p class="small muted" style="text-align:center">Ainda não tem conta? <a class="green b" href="/cadastro">Criar conta</a></p>
+</main>

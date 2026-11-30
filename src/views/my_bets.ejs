@@ -1,0 +1,63 @@
+<% const nameOf = (b, s) => s === 'A' ? b.player_a : b.player_b; %>
+<header class="topbar">
+  <div class="row">
+    <h1>Minhas apostas</h1>
+    <span class="small light"><%= money.brl(inPlay) %> em jogo</span>
+  </div>
+</header>
+<nav class="tabs" aria-label="Filtro">
+  <a href="/minhas-apostas?f=abertas" class="<%= f === 'abertas' ? 'on' : '' %>">Abertas · <%= openOffers.length %></a>
+  <a href="/minhas-apostas?f=casadas" class="<%= f === 'casadas' ? 'on' : '' %>">Casadas · <%= live.length %></a>
+  <a href="/minhas-apostas?f=encerradas" class="<%= f === 'encerradas' ? 'on' : '' %>">Encerradas</a>
+</nav>
+<%- include('partials/flash') %>
+<main>
+<% if (f === 'abertas') { %>
+  <span class="section-title">Ofertas abertas (ninguém pegou ainda)</span>
+  <% if (!openOffers.length) { %><div class="note">Nenhuma oferta aberta. <a class="green b" href="/">Ver jogos →</a></div><% } %>
+  <% for (const o of openOffers) { const matched = o.stake_cents - o.remaining_cents; %>
+  <article class="card">
+    <div class="between"><a class="b" href="/jogo/<%= o.match_id %>"><%= o.player_a %> × <%= o.player_b %></a><span class="badge wait">AGUARDANDO</span></div>
+    <div class="between small"><span class="muted">Boto no <%= nameOf(o, o.side) %><% if (o.handicap) { %> · vantagem +<%= o.handicap %><% } %></span><span class="b"><%= money.brl(o.stake_cents) %> paga <%= money.brl(o.win_cents) %> · <%= money.odd(o.stake_cents, o.win_cents) %></span></div>
+    <div class="between small"><span class="muted">Casado até agora</span><span class="b"><%= money.brl(matched) %> de <%= money.brl(o.stake_cents) %></span></div>
+    <div class="progress"><i style="width:<%= Math.round(100 * matched / o.stake_cents) %>%"></i></div>
+    <form method="post" action="/oferta/<%= o.id %>/cancelar" data-confirm="Cancelar o que ainda não foi casado (<%= money.brl(o.remaining_cents) %>)?">
+      <button class="btn sm ghost" type="submit"><%= matched ? 'Cancelar o resto' : 'Cancelar oferta' %></button>
+    </form>
+  </article>
+  <% } %>
+<% } else if (f === 'casadas') { %>
+  <span class="section-title">Casadas (valendo)</span>
+  <% if (!live.length) { %><div class="note">Nenhuma aposta valendo agora.</div><% } %>
+  <% for (const b of live) { const mine = b.maker_id === user.id; const mySide = mine ? b.maker_side : (b.maker_side === 'A' ? 'B' : 'A'); const risk = mine ? b.maker_risk_cents : b.taker_risk_cents; const gain = mine ? b.taker_risk_cents : b.maker_risk_cents; const net = gain - Math.floor(gain * settings.commissionBps / 10000); %>
+  <article class="card">
+    <div class="between">
+      <a class="b" href="/jogo/<%= b.match_id %>"><%= b.player_a %> × <%= b.player_b %></a>
+      <% if (b.match_status === 'live') { %><span class="badge live"><i></i>AO VIVO <%= b.score_a %> × <%= b.score_b %></span>
+      <% } else if (b.match_status === 'result_posted') { %><span class="badge wait">RESULTADO LANÇADO</span>
+      <% } else { %><span class="small light"><%= money.fmtDay(b.starts_at) %> <%= money.fmtTime(b.starts_at) %></span><% } %>
+    </div>
+    <div class="between small"><span class="muted">Boto no <%= nameOf(b, mySide) %><% if (b.handicap) { %> · vantagem +<%= b.handicap %> p/ <%= nameOf(b, b.maker_side === 'A' ? 'B' : 'A') %><% } %></span><span class="b"><%= money.brl(risk) %> paga <%= money.brl(gain) %></span></div>
+    <div class="between small"><span class="muted">Contra</span><span><%= (mine ? b.taker_name : b.maker_name).split(' ')[0] %> (<%= money.brl(gain) %>)</span></div>
+    <div class="between small"><span class="muted">Se ganhar</span><span class="green b">+ <%= money.brl(net).replace('R$ ', 'R$ ') %> <span class="muted tiny">(já sem a comissão)</span></span></div>
+  </article>
+  <% } %>
+<% } else { %>
+  <span class="section-title">Encerradas</span>
+  <% if (!closed.length) { %><div class="note">Nada encerrado ainda.</div><% } %>
+  <% for (const b of closed) { const mine = b.maker_id === user.id; const mySide = mine ? b.maker_side : (b.maker_side === 'A' ? 'B' : 'A'); const risk = mine ? b.maker_risk_cents : b.taker_risk_cents; const gain = mine ? b.taker_risk_cents : b.maker_risk_cents; const won = b.status !== 'void' && ((b.status === 'maker_won') === mine); %>
+  <article class="card">
+    <div class="between">
+      <a class="b" href="/jogo/<%= b.match_id %>"><%= b.player_a %> × <%= b.player_b %></a>
+      <% if (b.status === 'void') { %><span class="badge off">ANULADA</span><% } else { %><span class="badge <%= won ? 'ok' : 'bad' %>"><%= won ? 'GANHOU' : 'PERDEU' %> · <%= b.score_a %> × <%= b.score_b %></span><% } %>
+    </div>
+    <div class="between small"><span class="muted">Boto no <%= nameOf(b, mySide) %></span><span class="b"><%= money.brl(risk) %> paga <%= money.brl(gain) %></span></div>
+    <div class="between small"><span class="muted"><%= money.fmtDate(b.settled_at) %></span>
+      <% if (b.status === 'void') { %><span class="light">valor devolvido</span>
+      <% } else if (won) { %><span class="green b">+ <%= money.brl(gain - b.commission_cents) %></span>
+      <% } else { %><span class="red b">− <%= money.brl(risk) %></span><% } %>
+    </div>
+  </article>
+  <% } %>
+<% } %>
+</main>

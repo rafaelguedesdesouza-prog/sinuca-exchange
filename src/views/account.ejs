@@ -1,0 +1,36 @@
+<header class="topbar">
+  <h1>Conta</h1>
+  <span class="small light"><%= user.name %></span>
+</header>
+<%- include('partials/flash') %>
+<main>
+  <div class="card">
+    <div class="between small"><span class="muted">CPF</span><span class="b"><%= maskCPF(user.cpf) %></span></div>
+    <div class="between small"><span class="muted">Telefone</span><span class="b"><%= user.phone.replace(/^(\d{2})(\d{4,5})(\d{4})$/, '($1) $2-$3') %></span></div>
+    <div class="between small"><span class="muted">Chave Pix para saque</span><span class="b">CPF <%= maskCPF(user.cpf) %></span></div>
+    <div class="between small"><span class="muted">Cliente desde</span><span class="b"><%= new Date(user.created_at).toLocaleDateString('pt-BR', { timeZone: 'America/Bahia' }) %></span></div>
+    <% if (user.role === 'admin') { %><a class="btn sm outline" href="/admin">Abrir painel do dono</a><% } %>
+  </div>
+
+  <div class="card">
+    <span class="b">Jogo responsável</span>
+    <% if (user.self_excluded_until && new Date(user.self_excluded_until) > new Date()) { %>
+      <span class="small yellow">Autoexclusão ativa até <%= money.fmtDate(user.self_excluded_until) %>. Você não consegue apostar nem depositar, mas pode sacar.</span>
+    <% } else { %>
+      <span class="small muted">Se quiser dar um tempo, ative a autoexclusão. Durante o período você não aposta nem deposita, só saca. Não dá para desfazer antes do prazo.</span>
+      <form method="post" action="/conta/autoexclusao" class="stack" data-confirm="Ativar a autoexclusão? Não dá para desfazer antes do prazo.">
+        <select class="input" name="dias">
+          <option value="30">30 dias</option>
+          <option value="90">90 dias</option>
+          <option value="180">180 dias</option>
+          <option value="365">1 ano</option>
+        </select>
+        <button class="btn ghost" type="submit">Ativar autoexclusão</button>
+      </form>
+    <% } %>
+  </div>
+
+  <div class="note">Apostas só para maiores de 18 anos. Saques somente para a chave Pix do CPF do titular. Dúvidas: fale com o suporte.</div>
+
+  <form method="post" action="/sair"><button class="btn danger block" type="submit">Sair da conta</button></form>
+</main>

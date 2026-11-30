@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b4a36">
+<title><%= title %> · Painel · <%= settings.siteName %></title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap">
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<div class="admin">
+  <div class="admin-top">
+    <a href="/admin" class="brand" style="display:flex;flex-direction:column;line-height:1"><b style="font-family:var(--display);font-size:14px;letter-spacing:1.5px;color:#fff">PAINEL</b><span style="font-family:var(--display);font-size:18px;color:var(--green);letter-spacing:2px">SINUCA</span></a>
+    <nav>
+      <a href="/admin" class="<%= path === '/admin' ? 'on' : '' %>">Resumo</a>
+      <a href="/admin/jogos" class="<%= path.startsWith('/admin/jogos') ? 'on' : '' %>">Jogos</a>
+      <a href="/admin/caixa" class="<%= path.startsWith('/admin/caixa') ? 'on' : '' %>">Caixa</a>
+      <a href="/admin/contestacoes" class="<%= path.startsWith('/admin/contestacoes') ? 'on' : '' %>">Contestações</a>
+      <a href="/admin/clientes" class="<%= path.startsWith('/admin/clientes') ? 'on' : '' %>">Clientes</a>
+      <a href="/admin/config" class="<%= path.startsWith('/admin/config') ? 'on' : '' %>">Config</a>
+      <a href="/">Ver site</a>
+    </nav>
+    <form method="post" action="/sair"><button class="btn sm ghost" type="submit">Sair</button></form>
+  </div>
+  <%- include('../partials/flash') %>
+  <main>
+  <%- body %>
+  </main>
+</div>
+<script src="/static/app.js" defer></script>
+</body>
+</html>

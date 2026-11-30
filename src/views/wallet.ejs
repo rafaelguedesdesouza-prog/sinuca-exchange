@@ -1,0 +1,76 @@
+<header class="topbar">
+  <h1>Carteira</h1>
+  <div class="stack" style="gap:2px">
+    <span class="small light">Disponível para apostar ou sacar</span>
+    <span style="font-family:var(--display);font-weight:700;font-size:36px;color:#fff;line-height:1.1"><%= money.brl(user.balance_cents) %></span>
+    <span class="small light">+ <%= money.brl(user.locked_cents) %> bloqueados em ofertas e apostas valendo</span>
+  </div>
+  <div class="grid2" style="gap:10px">
+    <a class="btn primary" href="#depositar">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12l7 7 7-7"/></svg>
+      Depositar via Pix
+    </a>
+    <a class="btn outline" href="#sacar">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="M5 12l7-7 7 7"/></svg>
+      Sacar
+    </a>
+  </div>
+</header>
+<%- include('partials/flash') %>
+<main>
+<% if (pending.length) { %>
+  <div class="card">
+    <span class="section-title" style="margin:0">Aguardando</span>
+    <% for (const p of pending) { %>
+      <div class="between small"><span><%= p.kind === 'deposit' ? 'Depósito' : 'Saque' %> #<%= p.id %> · <%= money.fmtDate(p.created_at) %></span><span class="b yellow"><%= money.brl(p.amount_cents) %></span></div>
+    <% } %>
+  </div>
+<% } %>
+
+  <div class="between"><span class="section-title" style="margin:0">Extrato</span><span class="tiny muted">saque cai na chave do seu CPF</span></div>
+  <div class="ledger">
+    <% if (!ledger.length) { %><div class="item"><div class="txt"><span class="small muted">Nenhuma movimentação ainda. Faça seu primeiro depósito.</span></div></div><% } %>
+    <% for (const l of ledger) {
+         const k = l.kind;
+         const color = k === 'deposit' || k === 'bet_win' || k === 'commission' ? 'green' : k === 'lock' ? 'yellow' : k === 'bet_loss' ? 'red' : 'light';
+         const title = { deposit: 'Depósito Pix', withdraw: 'Saque Pix', withdraw_refund: 'Saque recusado · devolvido', lock: 'Bloqueio', unlock: 'Devolvido', bet_win: 'Ganhou', bet_loss: 'Perdeu', void_refund: 'Anulada · devolvido', adjust: 'Ajuste', commission: 'Comissão' }[k] || k;
+    %>
+    <div class="item">
+      <div class="icon <%= color %>">
+        <% if (k === 'deposit') { %><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12l7 7 7-7"/></svg>
+        <% } else if (k === 'withdraw') { %><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="M5 12l7-7 7 7"/></svg>
+        <% } else if (k === 'lock') { %><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+        <% } else if (k === 'bet_win' || k === 'commission') { %><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>
+        <% } else if (k === 'bet_loss') { %><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18"/><path d="M6 6l12 12"/></svg>
+        <% } else { %><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg><% } %>
+      </div>
+      <div class="txt">
+        <span class="t"><%= l.note || title %></span>
+        <span class="tiny muted"><%= money.fmtDate(l.created_at) %> · saldo <%= money.brl(l.balance_after) %></span>
+      </div>
+      <span class="val <%= color %>"><%= money.brl(l.amount_cents, { sign: true }) %></span>
+    </div>
+    <% } %>
+  </div>
+
+  <div class="card" id="depositar">
+    <span class="b">Depositar via Pix</span>
+    <span class="small muted">Informe o valor, faça o Pix para a chave abaixo e o saldo entra assim que a gente confirmar (poucos minutos).</span>
+    <div class="note">Chave Pix da casa: <b class="light"><%= settings.pixKey || 'será informada pelo suporte' %></b><br>Mande o comprovante no suporte com seu CPF.</div>
+    <form method="post" action="/carteira/depositar" class="stack">
+      <div class="money-input"><span>R$</span><input name="valor" inputmode="decimal" placeholder="100" required></div>
+      <button class="btn primary" type="submit">Registrar depósito</button>
+    </form>
+  </div>
+
+  <div class="card" id="sacar">
+    <span class="b">Sacar</span>
+    <span class="small muted">Vai para a chave Pix do seu CPF (<%= maskCPF(user.cpf) %>). Sem taxa.</span>
+    <form method="post" action="/carteira/sacar" class="stack">
+      <div class="money-input"><span>R$</span><input name="valor" inputmode="decimal" placeholder="<%= (settings.minWithdrawCents/100).toLocaleString('pt-BR') %>" required></div>
+      <button class="btn outline" type="submit">Pedir saque</button>
+    </form>
+  </div>
+
+  <div class="note">Depósito mínimo R$ 10 · saque mínimo <%= money.brl(settings.minWithdrawCents) %>, sem taxa, só para chave Pix do seu CPF.</div>
+</main>

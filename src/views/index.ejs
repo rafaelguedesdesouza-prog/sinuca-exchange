@@ -1,0 +1,79 @@
+<header class="topbar">
+  <div class="row">
+    <a class="brand" href="/" aria-label="<%= settings.siteName %>">
+      <b>BATEU CERTO</b>
+      <span>SINUCA</span>
+    </a>
+    <% if (user) { %>
+      <a class="balance-chip" href="/carteira" aria-label="Abrir carteira">
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M16 12h5"/></svg>
+        <%= money.brl(user.balance_cents) %>
+      </a>
+    <% } else { %>
+      <a class="btn sm primary" href="/entrar">Entrar</a>
+    <% } %>
+  </div>
+</header>
+<nav class="tabs" aria-label="Filtro de jogos">
+  <a href="/?f=hoje" class="<%= filter === 'hoje' ? 'on' : '' %>">Hoje</a>
+  <a href="/?f=aovivo" class="<%= filter === 'aovivo' ? 'on' : '' %>">Ao vivo</a>
+  <a href="/?f=proximos" class="<%= filter === 'proximos' ? 'on' : '' %>">Próximos</a>
+  <a href="/?f=encerrados" class="<%= filter === 'encerrados' ? 'on' : '' %>">Encerrados</a>
+</nav>
+<%- include('partials/flash') %>
+<main>
+<% if (!matches.length) { %>
+  <div class="note">Nenhum jogo por aqui agora. Os próximos jogos aparecem assim que forem marcados.</div>
+<% } %>
+<% for (const m of matches) { const live = m.status === 'live'; const open = ['scheduled','live'].includes(m.status); %>
+  <a class="card card-link" href="/jogo/<%= m.id %>">
+    <div class="between small">
+      <% if (live) { %>
+        <span class="badge live"><i></i>AO VIVO<% if (m.score_a || m.score_b) { %> · <%= m.score_a + m.score_b + 1 %>ª partida<% } %></span>
+      <% } else if (m.status === 'settled' || m.status === 'result_posted') { %>
+        <span class="badge <%= m.status === 'settled' ? 'off' : 'wait' %>"><%= m.status === 'settled' ? 'ENCERRADO' : 'RESULTADO LANÇADO' %></span>
+      <% } else if (m.status === 'void') { %>
+        <span class="badge bad">ANULADO</span>
+      <% } else if (m.status === 'closed') { %>
+        <span class="badge off">APOSTAS FECHADAS</span>
+      <% } else { %>
+        <span class="light"><%= money.fmtDay(m.starts_at) %> · <%= money.fmtTime(m.starts_at) %></span>
+      <% } %>
+      <span class="muted">Melhor de <%= m.best_of %></span>
+    </div>
+    <div class="versus">
+      <div class="side">
+        <%- include('partials/avatar', { name: m.player_a }) %>
+        <div class="name"><%= m.player_a %></div>
+      </div>
+      <div class="score">
+        <% if (live || !open) { %><%= m.score_a %> × <%= m.score_b %><% } else { %><span class="muted" style="font-size:14px;font-weight:500">vs</span><% } %>
+      </div>
+      <div class="side right">
+        <div class="name"><%= m.player_b %></div>
+        <%- include('partials/avatar', { name: m.player_b }) %>
+      </div>
+    </div>
+    <% if (open) { %>
+    <div class="grid2">
+      <div class="card inner">
+        <span class="tiny muted">Boto no <%= m.player_a %> · melhor oferta</span>
+        <% if (m.best_a) { %>
+          <span class="b"><%= money.brl(m.best_a.remaining).replace('R$ ','') %> <span class="muted tiny">paga</span> <%= money.brl(Math.round(m.best_a.remaining * m.best_a.win / m.best_a.stake)).replace('R$ ','') %> <span class="muted tiny">· <%= money.odd(m.best_a.stake, m.best_a.win) %></span></span>
+        <% } else { %><span class="muted small">sem oferta ainda</span><% } %>
+      </div>
+      <div class="card inner">
+        <span class="tiny muted">Boto no <%= m.player_b %> · melhor oferta</span>
+        <% if (m.best_b) { %>
+          <span class="b"><%= money.brl(m.best_b.remaining).replace('R$ ','') %> <span class="muted tiny">paga</span> <%= money.brl(Math.round(m.best_b.remaining * m.best_b.win / m.best_b.stake)).replace('R$ ','') %> <span class="muted tiny">· <%= money.odd(m.best_b.stake, m.best_b.win) %></span></span>
+        <% } else { %><span class="muted small">sem oferta ainda</span><% } %>
+      </div>
+    </div>
+    <% } %>
+    <div class="between small muted">
+      <span><%= money.brl(m.matched_cents) %> casados<% if (open) { %> · <%= m.open_offers %> oferta<%= Number(m.open_offers) === 1 ? '' : 's' %> aberta<%= Number(m.open_offers) === 1 ? '' : 's' %><% } %></span>
+      <span class="green b"><%= open ? 'Ver ofertas →' : 'Ver jogo →' %></span>
+    </div>
+  </a>
+<% } %>
+</main>

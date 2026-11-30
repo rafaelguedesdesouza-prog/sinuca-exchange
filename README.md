@@ -59,20 +59,18 @@ TEST_DATABASE_URL=postgres://postgres@localhost:5432/sinuca_test npm test
 
 ## Subir no servidor (Hetzner) sem mexer no que já roda
 
-Tudo fica dentro de containers Docker, com rede e volume próprios. O app só escuta em `127.0.0.1:3000` — **não** ocupa as portas do servidor até você querer.
+Tudo fica dentro de containers Docker, com rede e volume próprios. O instalador escolhe uma porta livre, confere a memória e não para nenhum outro serviço do servidor.
 
 ```bash
-# 1) no servidor, uma vez
-sudo apt-get update && sudo apt-get install -y docker.io docker-compose-v2 git
+sudo apt-get install -y git          # só se não tiver git
 git clone https://github.com/rafaelguedesdesouza-prog/sinuca-exchange.git
 cd sinuca-exchange
-cp .env.example .env && nano .env      # POSTGRES_PASSWORD, ADMIN_CPF, ADMIN_PASSWORD
+bash instalar.sh
+```
 
-# 2) subir (banco + app). Primeira vez demora ~1 min para baixar as imagens.
-docker compose up -d --build
-docker compose run --rm app node scripts/seed.js   # cria o seu usuário admin
+O instalador pergunta o CPF e a senha do painel e se você quer deixar o site aberto na internet já (para testar pelo celular em `http://IP:PORTA`). Por padrão ele fica só em `127.0.0.1` e você acessa por túnel SSH:
 
-# 3) testar do seu computador por túnel SSH (sem abrir porta nenhuma)
+```bash
 ssh -L 3000:127.0.0.1:3000 root@IP_DO_SERVIDOR   # depois abra http://localhost:3000
 ```
 

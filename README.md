@@ -59,7 +59,13 @@ TEST_DATABASE_URL=postgres://postgres@localhost:5432/sinuca_test npm test
 
 ## Servidor novo na Hetzner (automático, sem digitar nada no servidor)
 
-Ao criar o servidor no painel da Hetzner (Ubuntu 24.04, CX22 já serve), cole o conteúdo de `cloud-init.yaml` no campo **Cloud config**, trocando `__SETUP_TOKEN__` por um código seu. Em 3–5 minutos o site está no ar em `http://IP:3000`. A primeira visita cai em `/setup`, que pede esse código e cria a conta de dono (CPF + senha) — só funciona uma vez.
+Ao criar o servidor no painel da Hetzner (Ubuntu 26.04, CPX02 já serve), cole o conteúdo de `cloud-init.yaml` no campo **Cloud config** (digitando/colando no campo — o painel só aceita se o texto for digitado nele), trocando `__SETUP_TOKEN__` por um código seu. Em 1–3 minutos o site está no ar em `http://IP:3000`. A primeira visita cai em `/setup`, que pede esse código e cria a conta de dono (CPF + senha) — só funciona uma vez.
+
+Enquanto instala, o servidor publica o próprio log em `http://IP:3001/log.txt` (por 2 horas), então dá para acompanhar sem SSH. Lições aprendidas:
+
+- O repositório precisa estar **público** (ou o `git clone` do cloud-init precisa de um token): privado, o clone falha com "não foi possível ler o nome de usuário".
+- **Rebuild** no painel da Hetzner reinstala o Ubuntu no mesmo servidor (mesmo IP) e roda de novo o mesmo Cloud config da criação — serve para recomeçar a instalação do zero. Apaga o banco.
+- Depois de instalado, **não precisa mais reinstalar para atualizar**: o container `atualizador` confere o GitHub a cada 2 minutos e, quando a branch `main` muda, baixa o código e reconstrói só o `app` (o banco fica). `http://IP:3000/saude` mostra a versão (commit) que está no ar; o histórico fica em `deploy.log` na pasta do repositório no servidor.
 
 ## Subir no servidor (Hetzner) sem mexer no que já roda
 
@@ -91,7 +97,9 @@ Comandos do dia a dia:
 
 ```bash
 docker compose logs -f app            # ver o que está acontecendo
-docker compose pull && git pull && docker compose up -d --build   # atualizar
+docker compose logs -f atualizador    # ver as atualizações automáticas (ou: tail -f deploy.log)
+git pull && docker compose up -d --build app   # atualizar na mão (normalmente o atualizador faz sozinho)
+docker compose stop atualizador       # desligar as atualizações automáticas
 docker compose exec db pg_dump -U sinuca sinuca > backup-$(date +%F).sql   # backup do banco
 docker compose down                   # parar (os dados ficam no volume sinuca_pgdata)
 ```

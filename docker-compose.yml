@@ -1,5 +1,7 @@
-# Sinuca Exchange — app + banco, isolados em containers.
-# Não mexe em nada que já roda no servidor: só usa a porta 127.0.0.1:${APP_PORT:-3000}.
+# Sinuca Exchange — app + banco + atualizador, isolados em containers.
+# Não mexe em nada que já roda no servidor: só usa a porta ${APP_BIND:-127.0.0.1}:${APP_PORT:-3000}.
+name: sinuca-exchange
+
 services:
   db:
     image: public.ecr.aws/docker/library/postgres:16-alpine
@@ -30,8 +32,22 @@ services:
       ADMIN_CPF: ${ADMIN_CPF:-}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
       SETUP_TOKEN: ${SETUP_TOKEN:-}
+      VERSAO: ${VERSAO:-inicial}
     ports:
       - "${APP_BIND:-127.0.0.1}:${APP_PORT:-3000}:3000"   # APP_BIND=127.0.0.1 (só local) ou 0.0.0.0 (aberto na internet)
+
+  # Atualizador: a cada 2 min olha o GitHub (branch main); se tiver código novo, baixa e reconstrói só o app.
+  # Assim um "git push" vira deploy sozinho, sem precisar entrar no servidor. Para desligar: docker compose stop atualizador
+  atualizador:
+    build:
+      context: .
+      dockerfile: Dockerfile.atualizador
+    restart: unless-stopped
+    environment:
+      INTERVALO: ${ATUALIZA_A_CADA:-120}
+    volumes:
+      - ${REPO_DIR:-/opt/sinuca-exchange}:/repo      # a pasta deste repositório no servidor
+      - /var/run/docker.sock:/var/run/docker.sock   # para poder reconstruir o app
 
 volumes:
   sinuca_pgdata:

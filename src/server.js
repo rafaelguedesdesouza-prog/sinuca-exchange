@@ -99,7 +99,8 @@ export async function build() {
   await app.register(siteRoutes);
   await app.register(adminRoutes, { prefix: '/admin' });
 
-  app.get('/saude', async () => ({ ok: true }));
+  // Saúde + versão do código em produção (VERSAO é gravada no .env pelo atualizador a cada deploy)
+  app.get('/saude', async () => ({ ok: true, versao: process.env.VERSAO || 'dev' }));
   return app;
 }
 

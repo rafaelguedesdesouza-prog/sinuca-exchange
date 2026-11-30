@@ -51,6 +51,7 @@ APP_BIND=$bind
 ADMIN_NAME=Dono
 ADMIN_CPF=$cpf
 ADMIN_PASSWORD=$pw
+REPO_DIR=$(pwd)
 EOF
   chmod 600 .env
   echo ".env criado."

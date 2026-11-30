@@ -5,7 +5,9 @@ import {
   createSession, destroySession, rateLimited, adminExists,
 } from '../lib/auth.js';
 
-const cookieOpts = () => ({ path: '/', httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production', maxAge: SESSION_DAYS * 86400 });
+// "secure" só quando o acesso é por HTTPS: em http:// o navegador descarta cookie "secure" e o login não "pega".
+// (req.protocol respeita X-Forwarded-Proto, porque o servidor roda com trustProxy.)
+const cookieOpts = (req) => ({ path: '/', httpOnly: true, sameSite: 'lax', secure: req.protocol === 'https', maxAge: SESSION_DAYS * 86400 });
 
 export default async function authRoutes(app) {
   app.get('/entrar', async (req, reply) => {
@@ -26,7 +28,7 @@ export default async function authRoutes(app) {
     const { sid } = await createSession(u.id);
     await query('UPDATE users SET last_ip = $2 WHERE id = $1', [u.id, req.ip]);
     const next = String(req.body.next || '/');
-    return reply.setCookie(COOKIE, sid, cookieOpts()).redirect(next.startsWith('/') && !next.startsWith('//') ? next : '/');
+    return reply.setCookie(COOKIE, sid, cookieOpts(req)).redirect(next.startsWith('/') && !next.startsWith('//') ? next : '/');
   });
 
   app.get('/cadastro', async (req, reply) => {
@@ -62,7 +64,7 @@ export default async function authRoutes(app) {
     );
     await query('INSERT INTO audit_log (user_id, action, details, ip) VALUES ($1,$2,$3,$4)', [rows[0].id, 'user.register', '{}', req.ip]);
     const { sid } = await createSession(rows[0].id);
-    return reply.setCookie(COOKIE, sid, cookieOpts()).flash('ok', 'Conta criada. Bem-vindo!').redirect('/');
+    return reply.setCookie(COOKIE, sid, cookieOpts(req)).flash('ok', 'Conta criada. Bem-vindo!').redirect('/');
   });
 
   // ----- primeiro acesso: cria o dono (só funciona enquanto não existe admin) -----
@@ -99,7 +101,7 @@ export default async function authRoutes(app) {
     );
     await query('INSERT INTO audit_log (user_id, action, details, ip) VALUES ($1,$2,$3,$4)', [rows[0].id, 'setup.admin', '{}', req.ip]);
     const { sid } = await createSession(rows[0].id);
-    return reply.setCookie(COOKIE, sid, cookieOpts()).flash('ok', 'Pronto! Você é o dono. Comece criando o primeiro jogo.').redirect('/admin/jogos/novo');
+    return reply.setCookie(COOKIE, sid, cookieOpts(req)).flash('ok', 'Pronto! Você é o dono. Comece criando o primeiro jogo.').redirect('/admin/jogos/novo');
   });
 
   app.post('/sair', async (req, reply) => {

@@ -1,0 +1,20 @@
+<% const toLocal = (d) => { if (!d) return ''; const dt = new Date(new Date(d).getTime() - 3 * 3600000); return dt.toISOString().slice(0, 16); }; %>
+<h2 style="font-size:18px"><%= m ? 'Editar jogo' : 'Novo jogo' %></h2>
+<form method="post" action="<%= m ? '/admin/jogos/' + m.id : '/admin/jogos' %>" class="card" style="max-width:560px">
+  <div class="grid2">
+    <div class="field"><label for="pa">Jogador A</label><input class="input" id="pa" name="player_a" value="<%= m ? m.player_a : '' %>" required placeholder="Baianinho"></div>
+    <div class="field"><label for="pb">Jogador B</label><input class="input" id="pb" name="player_b" value="<%= m ? m.player_b : '' %>" required placeholder="Rafael"></div>
+  </div>
+  <div class="grid2">
+    <div class="field"><label for="bo">Melhor de</label><input class="input" id="bo" name="best_of" type="number" min="1" max="99" value="<%= m ? m.best_of : 7 %>"></div>
+    <div class="field"><label for="st">Início (horário da Bahia)</label><input class="input" id="st" name="starts_at" type="datetime-local" value="<%= toLocal(m && m.starts_at) %>" <%= m ? '' : 'required' %>></div>
+  </div>
+  <div class="field"><label for="su">Link da transmissão (YouTube/Twitch, opcional)</label><input class="input" id="su" name="stream_url" type="url" value="<%= m && m.stream_url ? m.stream_url : '' %>" placeholder="https://youtube.com/live/..."></div>
+  <% if (!m) { %>
+  <div class="grid2">
+    <div class="field"><label for="pau">ID do cliente que é o jogador A (opcional)</label><input class="input" id="pau" name="player_a_user" type="number" placeholder="trava ele de apostar aqui"></div>
+    <div class="field"><label for="pbu">ID do cliente que é o jogador B (opcional)</label><input class="input" id="pbu" name="player_b_user" type="number"></div>
+  </div>
+  <% } %>
+  <button class="btn primary" type="submit"><%= m ? 'Salvar' : 'Criar jogo' %></button>
+</form>

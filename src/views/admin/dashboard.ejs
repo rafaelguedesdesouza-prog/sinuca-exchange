@@ -1,0 +1,67 @@
+<div class="kpis">
+  <div class="kpi"><div class="k">Comissão esta semana</div><div class="v green"><%= money.brl(t.commission_week) %></div></div>
+  <div class="kpi"><div class="k">Comissão total</div><div class="v"><%= money.brl(t.commission_total) %></div></div>
+  <div class="kpi"><div class="k">Saldo da casa (comissões)</div><div class="v"><%= money.brl(t.house_balance) %></div></div>
+  <div class="kpi"><div class="k">Clientes · disponível</div><div class="v"><%= money.brl(t.clients_available) %></div></div>
+  <div class="kpi"><div class="k">Clientes · bloqueado em apostas</div><div class="v"><%= money.brl(t.clients_locked) %></div></div>
+  <div class="kpi"><div class="k">Clientes cadastrados</div><div class="v"><%= t.clients %></div></div>
+</div>
+<div class="note">Dinheiro que precisa estar no caixa (Pix) para honrar todo mundo: <b class="light"><%= money.brl(Number(t.clients_available) + Number(t.clients_locked) + Number(t.withdraw_pending)) %></b> — é o que os clientes têm na plataforma (disponível + bloqueado) mais os saques ainda não pagos (<%= money.brl(t.withdraw_pending) %>). A comissão (<%= money.brl(t.house_balance) %>) é o que é seu.</div>
+
+<div class="cols">
+  <section class="stack" style="gap:8px">
+    <div class="between"><h2 style="font-size:16px">Caixa pendente (<%= cash.length %>)</h2><a class="small green b" href="/admin/caixa">ver tudo →</a></div>
+    <% if (!cash.length) { %><div class="note">Nenhum depósito ou saque esperando.</div><% } else { %>
+    <div class="tbl-wrap"><table class="tbl">
+      <tr><th>#</th><th>Tipo</th><th>Cliente</th><th class="num">Valor</th><th>Ação</th></tr>
+      <% for (const c of cash) { %>
+      <tr>
+        <td><%= c.id %></td>
+        <td><span class="badge <%= c.kind === 'deposit' ? 'ok' : 'wait' %>"><%= c.kind === 'deposit' ? 'DEPÓSITO' : 'SAQUE' %></span></td>
+        <td><a href="/admin/clientes/<%= c.user_id %>"><%= c.name %></a><br><span class="tiny muted"><%= fmtCPF(c.cpf) %></span></td>
+        <td class="num b"><%= money.brl(c.amount_cents) %></td>
+        <td>
+          <form class="inline-form" method="post" action="/admin/caixa/<%= c.id %>">
+            <button class="btn sm primary" name="acao" value="pago" type="submit"><%= c.kind === 'deposit' ? 'Pix recebido' : 'Pix pago' %></button>
+            <button class="btn sm danger" name="acao" value="recusar" type="submit">Recusar</button>
+          </form>
+        </td>
+      </tr>
+      <% } %>
+    </table></div>
+    <% } %>
+
+    <div class="between" style="margin-top:8px"><h2 style="font-size:16px">Contestações abertas (<%= disputes.length %>)</h2><a class="small green b" href="/admin/contestacoes">ver tudo →</a></div>
+    <% if (!disputes.length) { %><div class="note">Nenhuma contestação aberta.</div><% } else { %>
+    <% for (const d of disputes) { %>
+      <div class="card" style="gap:6px">
+        <div class="between"><a class="b" href="/admin/jogos/<%= d.match_id %>"><%= d.player_a %> × <%= d.player_b %></a><span class="tiny muted"><%= money.fmtDate(d.created_at) %></span></div>
+        <div class="small"><span class="muted"><%= d.name %>:</span> <%= d.text %></div>
+        <form class="inline-form" method="post" action="/admin/contestacoes/<%= d.id %>">
+          <input class="input" name="nota" placeholder="nota (opcional)">
+          <button class="btn sm primary" name="acao" value="aceitar" type="submit">Aceitar (relançar resultado)</button>
+          <button class="btn sm danger" name="acao" value="recusar" type="submit">Recusar</button>
+        </form>
+      </div>
+    <% } %>
+    <% } %>
+  </section>
+
+  <section class="stack" style="gap:8px">
+    <div class="between"><h2 style="font-size:16px">Jogos em andamento (<%= matches.length %>)</h2><a class="btn sm primary" href="/admin/jogos/novo">+ Novo jogo</a></div>
+    <% if (!matches.length) { %><div class="note">Nenhum jogo marcado. Crie o primeiro.</div><% } else { %>
+    <div class="tbl-wrap"><table class="tbl">
+      <tr><th>Jogo</th><th>Quando</th><th>Status</th><th class="num">Em jogo</th><th class="num">Apostas</th></tr>
+      <% for (const m of matches) { %>
+      <tr>
+        <td><a class="b" href="/admin/jogos/<%= m.id %>"><%= m.player_a %> × <%= m.player_b %></a><br><span class="tiny muted">melhor de <%= m.best_of %> · <%= m.score_a %> × <%= m.score_b %></span></td>
+        <td><%= money.fmtDate(m.starts_at) %></td>
+        <td><%- include('../partials/match_status', { status: m.status }) %></td>
+        <td class="num"><%= money.brl(m.in_play) %></td>
+        <td class="num"><%= m.open_bets %></td>
+      </tr>
+      <% } %>
+    </table></div>
+    <% } %>
+  </section>
+</div>

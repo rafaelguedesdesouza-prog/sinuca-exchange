@@ -1,0 +1,75 @@
+<div class="between" style="flex-wrap:wrap;gap:8px">
+  <div><h2 style="font-size:20px"><%= u.name %></h2><span class="small muted">#<%= u.id %> · CPF <%= fmtCPF(u.cpf) %> · WhatsApp <%= u.phone %> · nascido em <%= new Date(u.birth_date).toLocaleDateString('pt-BR', { timeZone: 'UTC' }) %> · último IP <%= u.last_ip || '-' %></span></div>
+  <div style="display:flex;gap:6px;flex-wrap:wrap">
+    <% if (u.role === 'admin') { %><span class="badge ok">ADMIN</span><% } %>
+    <% if (u.status === 'blocked') { %><span class="badge bad">BLOQUEADO</span><% } else { %><span class="badge ok">ATIVO</span><% } %>
+    <% if (u.is_player) { %><span class="badge wait">JOGADOR</span><% } %>
+    <% if (u.self_excluded_until && new Date(u.self_excluded_until) > new Date()) { %><span class="badge wait">AUTOEXCLUÍDO até <%= money.fmtDate(u.self_excluded_until) %></span><% } %>
+  </div>
+</div>
+
+<div class="kpis">
+  <div class="kpi"><div class="k">Disponível</div><div class="v"><%= money.brl(u.balance_cents) %></div></div>
+  <div class="kpi"><div class="k">Bloqueado (ofertas/apostas)</div><div class="v"><%= money.brl(u.locked_cents) %></div></div>
+  <div class="kpi"><div class="k">Depositado (confirmado)</div><div class="v"><%= money.brl(cash.filter(c => c.kind === 'deposit' && c.status === 'paid').reduce((s,c) => s + c.amount_cents, 0)) %></div></div>
+  <div class="kpi"><div class="k">Sacado (pago)</div><div class="v"><%= money.brl(cash.filter(c => c.kind === 'withdraw' && c.status === 'paid').reduce((s,c) => s + c.amount_cents, 0)) %></div></div>
+</div>
+
+<div class="cols">
+  <div class="card">
+    <span class="b">Ações</span>
+    <% if (u.id !== user.id) { %>
+    <form method="post" action="/admin/clientes/<%= u.id %>/status" class="inline-form" data-confirm="<%= u.status === 'blocked' ? 'Liberar este cliente?' : 'Bloquear este cliente? Ele é deslogado e não aposta mais.' %>">
+      <input type="hidden" name="status" value="<%= u.status === 'blocked' ? 'active' : 'blocked' %>">
+      <button class="btn sm <%= u.status === 'blocked' ? 'primary' : 'danger' %>" type="submit"><%= u.status === 'blocked' ? 'Liberar conta' : 'Bloquear conta' %></button>
+    </form>
+    <% } %>
+    <form method="post" action="/admin/clientes/<%= u.id %>/jogador" class="inline-form">
+      <input type="hidden" name="jogador" value="<%= u.is_player ? '0' : '1' %>">
+      <button class="btn sm ghost" type="submit"><%= u.is_player ? 'Desmarcar como jogador' : 'Marcar como jogador' %></button>
+      <span class="tiny muted">(para travar o jogador de apostar no próprio jogo, informe o ID dele ao criar o jogo)</span>
+    </form>
+    <form method="post" action="/admin/clientes/<%= u.id %>/ajuste" class="stack" data-confirm="Lançar este ajuste manual no saldo?">
+      <span class="small muted">Ajuste manual (use − para tirar). Fica no extrato do cliente com o motivo.</span>
+      <div class="inline-form">
+        <input class="input" name="valor" placeholder="ex.: 50 ou -50" required>
+        <input class="input" name="motivo" placeholder="motivo" required minlength="3" style="min-width:220px">
+        <button class="btn sm outline" type="submit">Lançar ajuste</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="stack" style="gap:8px">
+    <span class="b">Depósitos e saques</span>
+    <div class="tbl-wrap"><table class="tbl">
+      <tr><th>#</th><th>Tipo</th><th class="num">Valor</th><th>Status</th><th>Quando</th></tr>
+      <% for (const c of cash) { %><tr><td><%= c.id %></td><td><%= c.kind === 'deposit' ? 'depósito' : 'saque' %></td><td class="num"><%= money.brl(c.amount_cents) %></td><td><%= { pending: 'pendente', paid: 'pago', refused: 'recusado' }[c.status] %></td><td class="tiny muted"><%= money.fmtDate(c.created_at) %></td></tr><% } %>
+      <% if (!cash.length) { %><tr><td colspan="5" class="muted">Nenhum.</td></tr><% } %>
+    </table></div>
+  </div>
+</div>
+
+<h3 style="font-size:16px">Apostas</h3>
+<div class="tbl-wrap"><table class="tbl">
+  <tr><th>#</th><th>Jogo</th><th>Papel</th><th class="num">Risco</th><th class="num">Ganha</th><th>Status</th><th>Quando</th></tr>
+  <% for (const b of bets) { const mine = b.maker_id === u.id; %>
+  <tr>
+    <td><%= b.id %></td><td><a href="/admin/jogos/<%= b.match_id %>"><%= b.player_a %> × <%= b.player_b %></a></td>
+    <td><%= mine ? 'botou' : 'pegou' %></td>
+    <td class="num"><%= money.brl(mine ? b.maker_risk_cents : b.taker_risk_cents) %></td>
+    <td class="num"><%= money.brl(mine ? b.taker_risk_cents : b.maker_risk_cents) %></td>
+    <td><%= b.status === 'open' ? 'valendo' : b.status === 'void' ? 'anulada' : ((b.status === 'maker_won') === mine ? 'ganhou' : 'perdeu') %></td>
+    <td class="tiny muted"><%= money.fmtDate(b.created_at) %></td>
+  </tr>
+  <% } %>
+  <% if (!bets.length) { %><tr><td colspan="7" class="muted">Nenhuma.</td></tr><% } %>
+</table></div>
+
+<h3 style="font-size:16px">Extrato</h3>
+<div class="tbl-wrap"><table class="tbl">
+  <tr><th>#</th><th>Tipo</th><th>Descrição</th><th class="num">Valor</th><th class="num">Disponível após</th><th class="num">Bloqueado após</th><th>Quando</th></tr>
+  <% for (const l of ledger) { %>
+  <tr><td><%= l.id %></td><td><%= l.kind %></td><td><%= l.note || '' %></td><td class="num <%= l.amount_cents > 0 ? 'green' : 'red' %>"><%= money.brl(l.amount_cents, { sign: true }) %></td><td class="num"><%= money.brl(l.balance_after) %></td><td class="num"><%= money.brl(l.locked_after) %></td><td class="tiny muted"><%= money.fmtDate(l.created_at) %></td></tr>
+  <% } %>
+  <% if (!ledger.length) { %><tr><td colspan="7" class="muted">Nenhuma movimentação.</td></tr><% } %>
+</table></div>

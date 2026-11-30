@@ -1,0 +1,20 @@
+<div class="between" style="flex-wrap:wrap;gap:8px">
+  <h2 style="font-size:18px">Clientes</h2>
+  <form method="get" action="/admin/clientes" class="inline-form"><input class="input" name="q" value="<%= q %>" placeholder="nome ou CPF"><button class="btn sm outline" type="submit">Buscar</button></form>
+</div>
+<div class="tbl-wrap"><table class="tbl">
+  <tr><th>#</th><th>Nome</th><th>CPF</th><th>WhatsApp</th><th class="num">Disponível</th><th class="num">Bloqueado</th><th>Status</th><th>Desde</th></tr>
+  <% for (const u of rows) { %>
+  <tr>
+    <td><%= u.id %></td>
+    <td><a class="b" href="/admin/clientes/<%= u.id %>"><%= u.name %></a> <% if (u.role === 'admin') { %><span class="badge ok">ADMIN</span><% } %><% if (u.is_player) { %><span class="badge wait">JOGADOR</span><% } %></td>
+    <td><%= fmtCPF(u.cpf) %></td>
+    <td><%= u.phone %></td>
+    <td class="num"><%= money.brl(u.balance_cents) %></td>
+    <td class="num"><%= money.brl(u.locked_cents) %></td>
+    <td><% if (u.status === 'blocked') { %><span class="badge bad">BLOQUEADO</span><% } else if (u.self_excluded_until && new Date(u.self_excluded_until) > new Date()) { %><span class="badge wait">AUTOEXCLUÍDO</span><% } else { %><span class="badge ok">ATIVO</span><% } %></td>
+    <td class="tiny muted"><%= money.fmtDate(u.created_at) %></td>
+  </tr>
+  <% } %>
+  <% if (!rows.length) { %><tr><td colspan="8" class="muted">Ninguém encontrado.</td></tr><% } %>
+</table></div>

@@ -1,0 +1,136 @@
+<% const nameOf = (s) => s === 'A' ? m.player_a : m.player_b; const canEdit = ['scheduled','live','closed'].includes(m.status); const inPlay = bets.filter(b => b.status === 'open'); %>
+<div class="between" style="flex-wrap:wrap;gap:8px">
+  <div><h2 style="font-size:20px"><%= m.player_a %> × <%= m.player_b %></h2><span class="small muted">#<%= m.id %> · melhor de <%= m.best_of %> · <%= money.fmtDate(m.starts_at) %></span></div>
+  <div style="display:flex;gap:8px;align-items:center"><%- include('../partials/match_status', { status: m.status }) %><a class="btn sm ghost" href="/jogo/<%= m.id %>" target="_blank" rel="noopener">ver no site</a></div>
+</div>
+
+<div class="kpis">
+  <div class="kpi"><div class="k">Placar</div><div class="v"><%= m.score_a %> × <%= m.score_b %></div></div>
+  <div class="kpi"><div class="k">Em jogo (casado, valendo)</div><div class="v"><%= money.brl(inPlay.reduce((s,b) => s + b.maker_risk_cents + b.taker_risk_cents, 0)) %></div></div>
+  <div class="kpi"><div class="k">Apostas valendo</div><div class="v"><%= inPlay.length %></div></div>
+  <div class="kpi"><div class="k">Ofertas abertas</div><div class="v"><%= offers.filter(o => o.status === 'open').length %></div></div>
+  <div class="kpi"><div class="k">Comissão deste jogo</div><div class="v green"><%= money.brl(bets.reduce((s,b) => s + b.commission_cents, 0)) %></div></div>
+</div>
+
+<div class="cols">
+<% if (canEdit) { %>
+  <form method="post" action="/admin/jogos/<%= m.id %>" class="card">
+    <span class="b">Placar e status</span>
+    <div class="grid2">
+      <div class="field"><label>Partidas <%= m.player_a %></label><input class="input" name="score_a" type="number" min="0" max="99" value="<%= m.score_a %>"></div>
+      <div class="field"><label>Partidas <%= m.player_b %></label><input class="input" name="score_b" type="number" min="0" max="99" value="<%= m.score_b %>"></div>
+    </div>
+    <div class="field"><label>Status</label>
+      <select class="input" name="status">
+        <option value="scheduled" <%= m.status === 'scheduled' ? 'selected' : '' %>>Marcado (aceita ofertas)</option>
+        <option value="live" <%= m.status === 'live' ? 'selected' : '' %>>Ao vivo (aceita ofertas)</option>
+        <option value="closed" <%= m.status === 'closed' ? 'selected' : '' %>>Fechado (para de aceitar; devolve ofertas não casadas)</option>
+      </select>
+    </div>
+    <div class="field"><label>Link da transmissão</label><input class="input" name="stream_url" type="url" value="<%= m.stream_url || '' %>"></div>
+    <div class="grid2">
+      <div class="field"><label>Jogador A</label><input class="input" name="player_a" value="<%= m.player_a %>"></div>
+      <div class="field"><label>Jogador B</label><input class="input" name="player_b" value="<%= m.player_b %>"></div>
+    </div>
+    <button class="btn primary" type="submit">Salvar</button>
+  </form>
+
+  <div class="stack" style="gap:16px">
+    <form method="post" action="/admin/jogos/<%= m.id %>/resultado" class="card" data-confirm="Lançar o resultado? As ofertas abertas são devolvidas e abre a janela de contestação.">
+      <span class="b">Lançar resultado</span>
+      <span class="small muted">Confira o placar final. Depois de lançar, os clientes têm <%= settings.disputeMinutes %> min para contestar; aí você liquida (paga).</span>
+      <div class="grid2">
+        <div class="field"><label>Partidas <%= m.player_a %></label><input class="input" name="score_a" type="number" min="0" max="99" value="<%= m.score_a %>" required></div>
+        <div class="field"><label>Partidas <%= m.player_b %></label><input class="input" name="score_b" type="number" min="0" max="99" value="<%= m.score_b %>" required></div>
+      </div>
+      <div class="field"><label>Vencedor</label>
+        <select class="input" name="result" required>
+          <option value="A"><%= m.player_a %></option>
+          <option value="B"><%= m.player_b %></option>
+        </select>
+      </div>
+      <button class="btn primary" type="submit">Lançar resultado</button>
+    </form>
+    <form method="post" action="/admin/jogos/<%= m.id %>/anular" class="card" data-confirm="Anular o jogo? Todas as apostas e ofertas são devolvidas.">
+      <span class="b red">Anular jogo</span>
+      <input class="input" name="motivo" placeholder="motivo (ex.: jogo não aconteceu)">
+      <button class="btn danger" type="submit">Anular e devolver tudo</button>
+    </form>
+  </div>
+<% } else if (m.status === 'result_posted') { %>
+  <div class="card">
+    <span class="b">Resultado lançado: <%= nameOf(m.result) %> venceu <%= m.score_a %> × <%= m.score_b %></span>
+    <span class="small muted">Contestações até <%= money.fmtDate(m.dispute_until) %>. <%= new Date(m.dispute_until) > new Date() ? 'Ainda dentro da janela.' : 'Janela encerrada — pode liquidar.' %></span>
+    <% if (disputes.some(d => d.status === 'open')) { %><span class="small yellow">Há contestação aberta. Resolva em Contestações antes de liquidar.</span><% } %>
+    <div class="tbl-wrap"><table class="tbl">
+      <tr><th>Aposta</th><th>Quem botou</th><th>Lado</th><th class="num">Risco</th><th>Contra</th><th class="num">Risco</th><th>Resultado</th></tr>
+      <% for (const b of preview) { %>
+      <tr>
+        <td>#<%= b.id %></td>
+        <td><%= b.maker_name %></td><td><%= nameOf(b.maker_side) %><%= b.handicap ? ' (+' + b.handicap + ' p/ outro)' : '' %></td><td class="num"><%= money.brl(b.maker_risk_cents) %></td>
+        <td><%= b.taker_name %></td><td class="num"><%= money.brl(b.taker_risk_cents) %></td>
+        <td><%= b.outcome === 'void' ? 'anula (empate c/ vantagem)' : (b.outcome === 'maker' ? b.maker_name : b.taker_name) + ' ganha' %></td>
+      </tr>
+      <% } %>
+    </table></div>
+    <form method="post" action="/admin/jogos/<%= m.id %>/liquidar" class="inline-form" data-confirm="Liquidar e pagar todas as apostas deste jogo?">
+      <button class="btn primary" type="submit">Liquidar (pagar apostas)</button>
+      <label class="small muted" style="display:flex;gap:6px;align-items:center"><input type="checkbox" name="force" value="1"> forçar mesmo dentro da janela / com contestação</label>
+    </form>
+    <form method="post" action="/admin/jogos/<%= m.id %>/anular" class="inline-form" data-confirm="Anular o jogo? Todas as apostas são devolvidas.">
+      <input class="input" name="motivo" placeholder="motivo"><button class="btn danger sm" type="submit">Anular e devolver tudo</button>
+    </form>
+  </div>
+<% } else { %>
+  <div class="card"><span class="b"><%= m.status === 'void' ? 'Jogo anulado' : 'Jogo pago' %></span><span class="small muted"><%= m.status === 'settled' ? nameOf(m.result) + ' venceu ' + m.score_a + ' × ' + m.score_b : 'Tudo devolvido.' %> · <%= money.fmtDate(m.settled_at) %></span></div>
+<% } %>
+</div>
+
+<h3 style="font-size:16px;margin-top:8px">Apostas casadas (<%= bets.length %>)</h3>
+<div class="tbl-wrap"><table class="tbl">
+  <tr><th>#</th><th>Quem botou</th><th>Lado</th><th class="num">Risco</th><th>Quem pegou</th><th class="num">Risco</th><th>Status</th><th class="num">Comissão</th><th>Quando</th></tr>
+  <% for (const b of bets) { %>
+  <tr>
+    <td><%= b.id %></td>
+    <td><a href="/admin/clientes/<%= b.maker_id %>"><%= b.maker_name %></a></td>
+    <td><%= nameOf(b.maker_side) %><%= b.handicap ? ' (+' + b.handicap + ')' : '' %></td>
+    <td class="num"><%= money.brl(b.maker_risk_cents) %></td>
+    <td><a href="/admin/clientes/<%= b.taker_id %>"><%= b.taker_name %></a></td>
+    <td class="num"><%= money.brl(b.taker_risk_cents) %></td>
+    <td><%= { open: 'valendo', maker_won: 'quem botou ganhou', taker_won: 'quem pegou ganhou', void: 'anulada' }[b.status] %></td>
+    <td class="num green"><%= money.brl(b.commission_cents) %></td>
+    <td class="tiny muted"><%= money.fmtDate(b.created_at) %></td>
+  </tr>
+  <% } %>
+  <% if (!bets.length) { %><tr><td colspan="9" class="muted">Nenhuma aposta casada.</td></tr><% } %>
+</table></div>
+
+<h3 style="font-size:16px;margin-top:8px">Ofertas (<%= offers.length %>)</h3>
+<div class="tbl-wrap"><table class="tbl">
+  <tr><th>#</th><th>Cliente</th><th>Lado</th><th class="num">Bota</th><th class="num">Paga</th><th class="num">Falta casar</th><th>Status</th><th>IP</th><th></th></tr>
+  <% for (const o of offers) { %>
+  <tr>
+    <td><%= o.id %></td>
+    <td><a href="/admin/clientes/<%= o.user_id %>"><%= o.name %></a></td>
+    <td><%= nameOf(o.side) %><%= o.handicap ? ' (+' + o.handicap + ')' : '' %></td>
+    <td class="num"><%= money.brl(o.stake_cents) %></td>
+    <td class="num"><%= money.brl(o.win_cents) %></td>
+    <td class="num"><%= money.brl(o.remaining_cents) %></td>
+    <td><%= { open: 'aberta', matched: 'casada', cancelled: 'cancelada' }[o.status] %></td>
+    <td class="tiny muted"><%= o.created_ip || '' %></td>
+    <td><% if (o.status === 'open') { %><form method="post" action="/admin/ofertas/<%= o.id %>/cancelar" data-confirm="Cancelar a oferta e devolver ao cliente?"><button class="btn sm danger" type="submit">Cancelar</button></form><% } %></td>
+  </tr>
+  <% } %>
+  <% if (!offers.length) { %><tr><td colspan="9" class="muted">Nenhuma oferta.</td></tr><% } %>
+</table></div>
+
+<% if (disputes.length) { %>
+<h3 style="font-size:16px;margin-top:8px">Contestações</h3>
+<% for (const d of disputes) { %>
+  <div class="card" style="gap:4px">
+    <div class="between"><span class="b"><%= d.name %></span><span class="badge <%= d.status === 'open' ? 'wait' : d.status === 'accepted' ? 'ok' : 'off' %>"><%= { open: 'ABERTA', accepted: 'ACEITA', rejected: 'RECUSADA' }[d.status] %></span></div>
+    <div class="small"><%= d.text %></div>
+    <% if (d.admin_note) { %><div class="tiny muted">nota: <%= d.admin_note %></div><% } %>
+  </div>
+<% } %>
+<% } %>

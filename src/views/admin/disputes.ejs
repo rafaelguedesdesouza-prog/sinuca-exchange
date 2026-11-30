@@ -1,0 +1,19 @@
+<h2 style="font-size:18px">Contestações</h2>
+<div class="note">Aceitar uma contestação volta o jogo para <b class="light">Fechado</b> (o resultado é apagado) para você lançar o placar certo de novo. Recusar mantém o resultado.</div>
+<% if (!rows.length) { %><div class="note">Nenhuma contestação.</div><% } %>
+<% for (const d of rows) { %>
+  <div class="card" style="gap:6px">
+    <div class="between">
+      <a class="b" href="/admin/jogos/<%= d.match_id %>"><%= d.player_a %> × <%= d.player_b %> · resultado <%= d.result === 'A' ? d.player_a : d.player_b %> <%= d.score_a %> × <%= d.score_b %></a>
+      <span class="badge <%= d.status === 'open' ? 'wait' : d.status === 'accepted' ? 'ok' : 'off' %>"><%= { open: 'ABERTA', accepted: 'ACEITA', rejected: 'RECUSADA' }[d.status] %></span>
+    </div>
+    <div class="small"><span class="muted"><%= d.name %> · <%= money.fmtDate(d.created_at) %>:</span> <%= d.text %></div>
+    <% if (d.status === 'open') { %>
+    <form class="inline-form" method="post" action="/admin/contestacoes/<%= d.id %>">
+      <input class="input" name="nota" placeholder="nota para o registro (opcional)">
+      <button class="btn sm primary" name="acao" value="aceitar" type="submit">Aceitar (relançar resultado)</button>
+      <button class="btn sm danger" name="acao" value="recusar" type="submit">Recusar</button>
+    </form>
+    <% } else if (d.admin_note) { %><div class="tiny muted">nota: <%= d.admin_note %></div><% } %>
+  </div>
+<% } %>

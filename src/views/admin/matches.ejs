@@ -1,0 +1,16 @@
+<div class="between"><h2 style="font-size:18px">Jogos</h2><a class="btn sm primary" href="/admin/jogos/novo">+ Novo jogo</a></div>
+<div class="tbl-wrap"><table class="tbl">
+  <tr><th>#</th><th>Jogo</th><th>Quando</th><th>Status</th><th>Placar</th><th class="num">Apostas</th><th class="num">Comissão</th></tr>
+  <% for (const m of matches) { %>
+  <tr>
+    <td><%= m.id %></td>
+    <td><a class="b" href="/admin/jogos/<%= m.id %>"><%= m.player_a %> × <%= m.player_b %></a><br><span class="tiny muted">melhor de <%= m.best_of %></span></td>
+    <td><%= money.fmtDate(m.starts_at) %></td>
+    <td><%- include('../partials/match_status', { status: m.status }) %></td>
+    <td><%= m.score_a %> × <%= m.score_b %></td>
+    <td class="num"><%= m.bets %></td>
+    <td class="num green"><%= money.brl(m.commission) %></td>
+  </tr>
+  <% } %>
+  <% if (!matches.length) { %><tr><td colspan="7" class="muted">Nenhum jogo ainda.</td></tr><% } %>
+</table></div>

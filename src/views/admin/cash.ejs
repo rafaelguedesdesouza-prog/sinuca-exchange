@@ -1,0 +1,32 @@
+<div class="between"><h2 style="font-size:18px">Caixa (Pix manual)</h2>
+  <nav class="tabs" style="padding:0">
+    <a href="/admin/caixa?s=pending" class="<%= status === 'pending' ? 'on' : '' %>">Pendentes</a>
+    <a href="/admin/caixa?s=paid" class="<%= status === 'paid' ? 'on' : '' %>">Pagos</a>
+    <a href="/admin/caixa?s=refused" class="<%= status === 'refused' ? 'on' : '' %>">Recusados</a>
+  </nav>
+</div>
+<div class="note">Depósito: o cliente registra o valor e faz o Pix para a chave da casa; você confere no banco e marca <b class="light">Pix recebido</b> — só aí entra na carteira dele. Saque: o valor já saiu da carteira no pedido; pague o Pix para a chave do CPF do cliente e marque <b class="light">Pix pago</b>. Recusar um saque devolve o valor para a carteira.</div>
+<div class="tbl-wrap"><table class="tbl">
+  <tr><th>#</th><th>Tipo</th><th>Cliente</th><th>Chave Pix (CPF)</th><th>WhatsApp</th><th class="num">Valor</th><th>Pedido em</th><th><%= status === 'pending' ? 'Ação' : 'Nota' %></th></tr>
+  <% for (const c of rows) { %>
+  <tr>
+    <td><%= c.id %></td>
+    <td><span class="badge <%= c.kind === 'deposit' ? 'ok' : 'wait' %>"><%= c.kind === 'deposit' ? 'DEPÓSITO' : 'SAQUE' %></span></td>
+    <td><a href="/admin/clientes/<%= c.user_id %>"><%= c.name %></a></td>
+    <td><%= fmtCPF(c.cpf) %></td>
+    <td><%= c.phone %></td>
+    <td class="num b"><%= money.brl(c.amount_cents) %></td>
+    <td class="tiny muted"><%= money.fmtDate(c.created_at) %></td>
+    <td>
+      <% if (status === 'pending') { %>
+      <form class="inline-form" method="post" action="/admin/caixa/<%= c.id %>">
+        <input class="input" name="nota" placeholder="nota">
+        <button class="btn sm primary" name="acao" value="pago" type="submit"><%= c.kind === 'deposit' ? 'Pix recebido' : 'Pix pago' %></button>
+        <button class="btn sm danger" name="acao" value="recusar" type="submit">Recusar</button>
+      </form>
+      <% } else { %><span class="tiny muted"><%= c.admin_note || '' %> · <%= money.fmtDate(c.resolved_at) %></span><% } %>
+    </td>
+  </tr>
+  <% } %>
+  <% if (!rows.length) { %><tr><td colspan="8" class="muted">Nada aqui.</td></tr><% } %>
+</table></div>

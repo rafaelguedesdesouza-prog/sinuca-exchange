@@ -1,0 +1,15 @@
+<h2 style="font-size:18px">Configurações</h2>
+<form method="post" action="/admin/config" class="card" style="max-width:560px">
+  <div class="field"><label>Nome do site</label><input class="input" name="nome" value="<%= settings.siteName %>" required></div>
+  <div class="field"><label>Chave Pix da casa (o cliente deposita aqui)</label><input class="input" name="pix" value="<%= settings.pixKey %>" placeholder="CNPJ, e-mail ou chave aleatória"></div>
+  <div class="grid2">
+    <div class="field"><label>Comissão sobre o lucro (%)</label><input class="input" name="comissao" value="<%= (settings.commissionBps/100).toLocaleString('pt-BR') %>" required></div>
+    <div class="field"><label>Janela de contestação (minutos)</label><input class="input" name="contestacao" type="number" min="0" max="1440" value="<%= settings.disputeMinutes %>" required></div>
+  </div>
+  <div class="grid2">
+    <div class="field"><label>Oferta mínima (R$)</label><input class="input" name="oferta_min" value="<%= (settings.minOfferCents/100).toLocaleString('pt-BR') %>" required></div>
+    <div class="field"><label>Oferta máxima (R$)</label><input class="input" name="oferta_max" value="<%= (settings.maxOfferCents/100).toLocaleString('pt-BR') %>" required></div>
+  </div>
+  <div class="field"><label>Saque mínimo (R$)</label><input class="input" name="saque_min" value="<%= (settings.minWithdrawCents/100).toLocaleString('pt-BR') %>" required></div>
+  <button class="btn primary" type="submit">Salvar</button>
+</form>

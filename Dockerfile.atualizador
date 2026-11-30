@@ -1,6 +1,0 @@
-# Atualizador: docker CLI (com o plugin compose) + git. Roda scripts/atualizador.sh em loop.
-FROM public.ecr.aws/docker/library/docker:cli
-RUN apk add --no-cache git
-COPY scripts/atualizador.sh /atualizador.sh
-WORKDIR /repo
-CMD ["sh", "/atualizador.sh"]
